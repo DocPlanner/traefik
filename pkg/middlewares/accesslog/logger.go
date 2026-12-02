@@ -22,6 +22,7 @@ import (
 	"github.com/traefik/traefik/v3/pkg/middlewares/capture"
 	"github.com/traefik/traefik/v3/pkg/middlewares/observability"
 	"github.com/traefik/traefik/v3/pkg/observability/logs"
+	"github.com/traefik/traefik/v3/pkg/observability/metrics"
 	otypes "github.com/traefik/traefik/v3/pkg/observability/types"
 	traefiktls "github.com/traefik/traefik/v3/pkg/tls"
 	"github.com/traefik/traefik/v3/pkg/types"
@@ -63,8 +64,35 @@ type handlerParams struct {
 	logDataTable *LogData
 }
 
+type writeResult uint8
+
+const (
+	noWrite writeResult = iota
+	completeWrite
+	unconfirmedWrite
+)
+
+// auditOutput tracks one Logrus entry while its Handler holds mu. Each handler
+// owns its wrapper, even when several handlers share the process stdout.
+type auditOutput struct {
+	out    io.Writer
+	result writeResult
+}
+
+func (a *auditOutput) Write(p []byte) (int, error) {
+	n, err := a.out.Write(p)
+	if a.result == noWrite && len(p) > 0 && p[len(p)-1] == '\n' && n == len(p) && err == nil {
+		a.result = completeWrite
+	} else {
+		// A second write for an entry also makes its record boundary uncertain.
+		a.result = unconfirmedWrite
+	}
+	return n, err
+}
+
 // Handler will write each request and its response to the access log.
 type Handler struct {
+	auditOutput    *auditOutput
 	config         *otypes.AccessLog
 	logger         *logrus.Logger
 	file           io.WriteCloser
@@ -148,6 +176,11 @@ func NewHandler(ctx context.Context, config *otypes.AccessLog) (*Handler, error)
 		logger:         logger,
 		file:           file,
 		logHandlerChan: logHandlerChan,
+	}
+
+	if config.PublicStdoutWriteMetrics && config.Format == JSONFormat && config.FilePath == "" && config.OTLP == nil && metrics.RegisterPublicAuditOutput(ctx) {
+		logHandler.auditOutput = &auditOutput{out: logger.Out}
+		logger.Out = logHandler.auditOutput
 	}
 
 	if config.Filters != nil {
@@ -393,7 +426,15 @@ func (h *Handler) logTheRoundTrip(ctx context.Context, logDataTable *LogData) {
 		}
 	}
 
+	if h.auditOutput == nil {
+		entry.Println(message)
+		return
+	}
+
+	h.auditOutput.result = noWrite
 	entry.Println(message)
+	ep, _ := core[logs.EntryPointName].(string)
+	metrics.RecordPublicAuditOutput(ep, h.auditOutput.result == completeWrite)
 }
 
 func (h *Handler) redactHeaders(headers http.Header, fields logrus.Fields, prefix string) {

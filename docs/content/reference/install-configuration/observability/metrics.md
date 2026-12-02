@@ -418,6 +418,21 @@ Here is a comprehensive list of labels that are provided by the metrics:
 
 On top of the official OpenTelemetry semantic conventions, Traefik provides its own metrics to monitor the incoming traffic.
 
+#### Public JSON stdout access logs (DocPlanner fork)
+
+Set `accessLog.publicStdoutWriteMetrics` to `true` on a selected Traefik workload
+(or pass `--accesslog.publicstdoutwritemetrics=true`). This option defaults to `false`.
+An eligible JSON stdout handler then exposes `traefik_accesslog_stdout_rows_total{entrypoint,outcome}` for the
+`web` and `websecure` entrypoints. A selected JSON stdout row increments `written`
+when its entire newline-terminated write succeeds. A formatting failure, reported error,
+short write or multiple writes increment `unconfirmed`. Access filters still apply.
+File output and OTLP do not contribute. The four series start at zero on each process boot.
+
+A successful stdout write precedes container log persistence and downstream indexing.
+Keep restarts, missing scrape boundaries and unsupported output configurations unknown
+when comparing these process-local counters with distinct destination occurrences.
+A process can terminate after writing and before its final increment or scrape.
+
 #### EntryPoint Metrics
 
 === "OpenTelemetry"
