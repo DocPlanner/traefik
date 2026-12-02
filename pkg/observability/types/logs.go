@@ -66,6 +66,8 @@ type AccessLog struct {
 	AddInternals  bool              `description:"Enables access log for internal services (ping, dashboard, etc...)." json:"addInternals,omitempty" toml:"addInternals,omitempty" yaml:"addInternals,omitempty" export:"true"`
 	DualOutput    bool              `description:"Enables access log output alongside OTLP. By default, this output is disabled when OTLP is configured." json:"dualOutput,omitempty" toml:"dualOutput,omitempty" yaml:"dualOutput,omitempty" export:"true"`
 
+	PublicStdoutWriteMetrics bool `description:"Count JSON stdout access log write outcomes for web and websecure in Prometheus." json:"publicStdoutWriteMetrics,omitempty" toml:"publicStdoutWriteMetrics,omitempty" yaml:"publicStdoutWriteMetrics,omitempty" export:"true"`
+
 	OTLP *OTelLog `description:"Settings for OpenTelemetry." json:"otlp,omitempty" toml:"otlp,omitempty" yaml:"otlp,omitempty" label:"allowEmpty" file:"allowEmpty" export:"true"`
 }
 

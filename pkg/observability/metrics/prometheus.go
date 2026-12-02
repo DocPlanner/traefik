@@ -73,6 +73,53 @@ var promState = newPrometheusState()
 
 var promRegistry = stdprometheus.NewRegistry()
 
+var auditOutputs = stdprometheus.NewCounterVec(stdprometheus.CounterOpts{
+	Name: "traefik_accesslog_stdout_rows_total",
+	Help: "Public JSON stdout access log rows by write outcome.",
+}, []string{"entrypoint", "outcome"})
+
+type auditOutcomes struct {
+	written, unconfirmed stdprometheus.Counter
+}
+
+// Bind the four series once. Private or newly configured entrypoint names must
+// never create labels through this metric.
+var publicAuditOutcomes = map[string]auditOutcomes{
+	"web": {
+		written:     auditOutputs.WithLabelValues("web", "written"),
+		unconfirmed: auditOutputs.WithLabelValues("web", "unconfirmed"),
+	},
+	"websecure": {
+		written:     auditOutputs.WithLabelValues("websecure", "written"),
+		unconfirmed: auditOutputs.WithLabelValues("websecure", "unconfirmed"),
+	},
+}
+
+// RegisterPublicAuditOutput exposes the counters only for an explicitly enabled JSON stdout handler.
+func RegisterPublicAuditOutput(ctx context.Context) bool {
+	if err := promRegistry.Register(auditOutputs); err != nil {
+		var already stdprometheus.AlreadyRegisteredError
+		if !errors.As(err, &already) || already.ExistingCollector != auditOutputs {
+			log.Ctx(ctx).Warn().Err(err).Msg("Could not register public access log write outcomes")
+			return false
+		}
+	}
+	return true
+}
+
+// RecordPublicAuditOutput records the process-local result of writing a selected public access row to stdout.
+func RecordPublicAuditOutput(entrypoint string, complete bool) {
+	outcomes, ok := publicAuditOutcomes[entrypoint]
+	if !ok {
+		return
+	}
+	if complete {
+		outcomes.written.Inc()
+	} else {
+		outcomes.unconfirmed.Inc()
+	}
+}
+
 // PrometheusHandler exposes Prometheus routes.
 func PrometheusHandler() http.Handler {
 	return promhttp.HandlerFor(promRegistry, promhttp.HandlerOpts{})
