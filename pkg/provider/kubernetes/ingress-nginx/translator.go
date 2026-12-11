@@ -312,6 +312,10 @@ func buildServiceWithLocConfig(backend *backend, serversTransportName string, lo
 
 	lb.Sticky = buildSticky(locCfg, "")
 
+	if ptr.Deref(locCfg.LoadBalance, "") == "ewma" {
+		lb.Strategy = dynamic.BalancerStrategyP2C
+	}
+
 	if upstreamHashBy := ptr.Deref(locCfg.UpstreamHashBy, ""); upstreamHashBy != "" {
 		lb.Strategy = dynamic.BalancerStrategyHRW
 		lb.NginxUpstreamHashBy = upstreamHashBy

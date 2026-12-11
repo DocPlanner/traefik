@@ -9,7 +9,6 @@ import (
 )
 
 // IngressConfig holds the parsed annotations.
-// TODO: when implementing load-balance the corresponding behavior should be implemented for canaries.
 type IngressConfig struct {
 	AuthType       *string `annotation:"nginx.ingress.kubernetes.io/auth-type"`
 	AuthSecret     *string `annotation:"nginx.ingress.kubernetes.io/auth-secret"`
@@ -57,6 +56,7 @@ type IngressConfig struct {
 
 	ServiceUpstream *bool `annotation:"nginx.ingress.kubernetes.io/service-upstream"`
 
+	LoadBalance    *string `annotation:"nginx.ingress.kubernetes.io/load-balance"`
 	UpstreamHashBy *string `annotation:"nginx.ingress.kubernetes.io/upstream-hash-by"`
 
 	BackendProtocol *string `annotation:"nginx.ingress.kubernetes.io/backend-protocol"`
