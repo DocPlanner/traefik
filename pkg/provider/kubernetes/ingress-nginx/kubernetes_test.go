@@ -2489,6 +2489,7 @@ func TestLoadIngresses(t *testing.T) {
 										SameSite: "none",
 										Secure:   true,
 									},
+									ExcludeTerminating: true,
 								},
 							},
 						},
@@ -5623,6 +5624,7 @@ func TestLoadIngresses(t *testing.T) {
 										HTTPOnly: true,
 										Path:     ptr.To("/"),
 									},
+									ExcludeTerminating: true,
 								},
 								ResponseForwarding: &dynamic.ResponseForwarding{
 									FlushInterval: dynamic.DefaultFlushInterval,
@@ -5645,6 +5647,7 @@ func TestLoadIngresses(t *testing.T) {
 										HTTPOnly: true,
 										Path:     ptr.To("/"),
 									},
+									ExcludeTerminating: true,
 								},
 								ResponseForwarding: &dynamic.ResponseForwarding{
 									FlushInterval: dynamic.DefaultFlushInterval,
@@ -12068,6 +12071,7 @@ func TestLoadIngresses(t *testing.T) {
 										SameSite: "none",
 										Secure:   true,
 									},
+									ExcludeTerminating: true,
 								},
 								Servers: []dynamic.Server{
 									{
@@ -12098,6 +12102,7 @@ func TestLoadIngresses(t *testing.T) {
 										SameSite: "none",
 										Secure:   true,
 									},
+									ExcludeTerminating: true,
 								},
 								Servers: []dynamic.Server{
 									{
@@ -12128,6 +12133,7 @@ func TestLoadIngresses(t *testing.T) {
 										SameSite: "none",
 										Secure:   true,
 									},
+									ExcludeTerminating: true,
 								},
 								Services: []dynamic.WRRService{
 									{

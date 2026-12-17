@@ -389,6 +389,7 @@ func buildSticky(cfg IngressConfig, nameSuffix string) *dynamic.Sticky {
 			Path:     ptr.To(ptr.Deref(cfg.SessionCookiePath, "/")),
 			Domain:   ptr.Deref(cfg.SessionCookieDomain, ""),
 		},
+		ExcludeTerminating: ptr.Deref(cfg.ExcludeNonReadyPodsFromStickySessions, true),
 	}
 }
 

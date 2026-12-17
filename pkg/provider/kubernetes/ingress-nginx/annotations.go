@@ -55,6 +55,9 @@ type IngressConfig struct {
 	SessionCookieMaxAge    *int    `annotation:"nginx.ingress.kubernetes.io/session-cookie-max-age"`
 	SessionCookieExpires   *int    `annotation:"nginx.ingress.kubernetes.io/session-cookie-expires"`
 
+	// DocPlanner: set to false to keep sticky requests on terminating pods (default true).
+	ExcludeNonReadyPodsFromStickySessions *bool `annotation:"docplanner.io/exclude-nonready-pods-from-stickysessions"`
+
 	ServiceUpstream *bool `annotation:"nginx.ingress.kubernetes.io/service-upstream"`
 
 	UpstreamHashBy *string `annotation:"nginx.ingress.kubernetes.io/upstream-hash-by"`
