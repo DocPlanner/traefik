@@ -99,3 +99,43 @@ func Test_parseIngressConfig(t *testing.T) {
 		})
 	}
 }
+
+func Test_buildSticky_excludeTerminating(t *testing.T) {
+	tests := []struct {
+		desc        string
+		annotations map[string]string
+		want        bool
+	}{
+		{
+			desc:        "on by default",
+			annotations: map[string]string{"nginx.ingress.kubernetes.io/affinity": "cookie"},
+			want:        true,
+		},
+		{
+			desc: "on when the annotation is true",
+			annotations: map[string]string{
+				"nginx.ingress.kubernetes.io/affinity":                    "cookie",
+				"docplanner.io/exclude-nonready-pods-from-stickysessions": "true",
+			},
+			want: true,
+		},
+		{
+			desc: "off when the annotation is false",
+			annotations: map[string]string{
+				"nginx.ingress.kubernetes.io/affinity":                    "cookie",
+				"docplanner.io/exclude-nonready-pods-from-stickysessions": "false",
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.desc, func(t *testing.T) {
+			ing := &netv1.Ingress{}
+			ing.SetAnnotations(test.annotations)
+
+			sticky := buildSticky(parseIngressConfig(ing), "")
+			assert.NotNil(t, sticky)
+			assert.Equal(t, test.want, sticky.ExcludeTerminating)
+		})
+	}
+}

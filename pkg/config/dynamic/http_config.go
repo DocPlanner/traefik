@@ -326,6 +326,9 @@ type GRPCStatus struct {
 type Sticky struct {
 	// Cookie defines the sticky cookie configuration.
 	Cookie *Cookie `json:"cookie,omitempty" toml:"cookie,omitempty" yaml:"cookie,omitempty" label:"allowEmpty" file:"allowEmpty" kv:"allowEmpty" export:"true"`
+	// ExcludeTerminating moves sticky requests away from terminating yet still serving servers.
+	// Internal: set by the ingress-nginx provider only, like Server.Fenced.
+	ExcludeTerminating bool `json:"excludeTerminating,omitempty" toml:"-" yaml:"-" label:"-" file:"-" kv:"-"`
 }
 
 // +k8s:deepcopy-gen=true

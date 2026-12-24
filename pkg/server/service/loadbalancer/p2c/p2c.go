@@ -61,7 +61,8 @@ type Balancer struct {
 	// No mutex is needed, as it is modified only during the configuration build.
 	updaters []func(bool)
 
-	sticky *loadbalancer.Sticky
+	sticky             *loadbalancer.Sticky
+	excludeTerminating bool
 
 	randMu sync.Mutex
 	rand   rnd
@@ -77,6 +78,7 @@ func New(stickyConfig *dynamic.Sticky, wantsHealthCheck bool) *Balancer {
 	}
 	if stickyConfig != nil && stickyConfig.Cookie != nil {
 		balancer.sticky = loadbalancer.NewSticky(*stickyConfig.Cookie)
+		balancer.excludeTerminating = stickyConfig.ExcludeTerminating
 	}
 
 	return balancer
@@ -142,8 +144,11 @@ func (b *Balancer) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 		} else if h != nil {
 			b.handlersMu.RLock()
 			_, ok := b.status[h.Name]
+			_, fenced := b.fenced[h.Name]
+			// Stay on a terminating server when no other server is up, instead of failing the request.
+			moveAway := ok && fenced && b.excludeTerminating && b.hasUpNonFencedServer()
 			b.handlersMu.RUnlock()
-			if ok {
+			if ok && !moveAway {
 				if rewrite {
 					if err := b.sticky.WriteStickyCookie(rw, h.Name); err != nil {
 						log.Error().Err(err).Msg("Writing sticky cookie")
@@ -234,4 +239,14 @@ func (b *Balancer) nextServer() (*namedHandler, error) {
 
 	log.Debug().Msgf("Service selected by P2C: %s", h1.name)
 	return h1, nil
+}
+
+// hasUpNonFencedServer reports whether an up server is not terminating. Callers must hold handlersMu.
+func (b *Balancer) hasUpNonFencedServer() bool {
+	for name := range b.status {
+		if _, fenced := b.fenced[name]; !fenced {
+			return true
+		}
+	}
+	return false
 }
